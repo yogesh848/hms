@@ -14,6 +14,51 @@ const DoctorDetails = () => {
 
     useDocumentTitle(doctor ? `${doctor.name}` : 'Doctor Details');
 
+    // Check if doctor is available today
+    const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+    const isAvailableToday = doctor?.workingDays?.includes(today);
+
+    // Single handleBooking function
+    const handleBooking = async () => {
+        if (!isAvailableToday) {
+            toast.error('Doctor is unavailable today');
+            return;
+        }
+
+        if (hasBooked) {
+            toast.error('You have already booked an appointment with this doctor!');
+            return;
+        }
+
+        const newBooking = {
+            doctorId: doctor.id,
+            doctorName: doctor.name,
+            education: doctor.qualification,
+            speciality: doctor.specialization,
+            fee: doctor.consultationFee,
+            bookingDate: new Date().toISOString()
+        };
+
+        // Save to localStorage
+        const bookings = JSON.parse(localStorage.getItem('appointments')) || [];
+        localStorage.setItem('appointments', JSON.stringify([...bookings, { ...newBooking, id: Date.now() }]));
+
+        // Save to database
+        try {
+            await fetch('http://localhost:5000/api/appointments', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newBooking)
+            });
+        } catch (err) {
+            console.error('Failed to save to database:', err);
+        }
+
+        toast.success(`Appointment booked successfully with ${doctor.name}`);
+
+        setTimeout(() => navigate('/home/my-bookings'), 2000);
+    };
+
     useEffect(() => {
         setLoading(true);
         // Check if user has already booked
@@ -53,50 +98,17 @@ const DoctorDetails = () => {
         );
     }
 
-    // Check if doctor is available today
-    const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-    const isAvailableToday = doctor.workingDays.includes(today);
-
-    const handleBooking = () => {
-        if (!isAvailableToday) {
-            toast.error('Doctor is unavailable today');
-            return;
-        }
-
-        if (hasBooked) {
-            toast.error('You have already booked an appointment with this doctor!');
-            return;
-        }
-
-        // Create new booking with all required fields
-        const newBooking = {
-            id: Date.now(), // Unique ID for the appointment
-            doctorId: doctor.id,
-            doctorName: doctor.name,
-            education: doctor.qualification,
-            speciality: doctor.specialization,
-            fee: doctor.consultationFee,
-            bookingDate: new Date().toISOString()
-        };
-
-        // Save to localStorage
-        const bookings = JSON.parse(localStorage.getItem('appointments')) || [];
-        localStorage.setItem('appointments', JSON.stringify([...bookings, newBooking]));
-
-        // Show success message
-        toast.success(`Appointment booked successfully with ${doctor.name}`);
-
-        // Navigate to bookings page
-    setTimeout(() => navigate('/home/my-bookings'), 2000);
-    };
-
     return (
         <div>
             <div className="w-11/12 mx-auto py-16 space-y-4">
                 {/* Profile Details Card */}
                 <div className="bg-white rounded-3xl shadow-xl p-8">
                     <h2 className="text-3xl font-bold text-center mb-4">Doctor's Profile Details</h2>
-                    <p className="text-gray-600 text-center">Welcome to our doctor's detailed profile page, where you can find comprehensive information about our healthcare professional. Here you'll discover their qualifications, specialization, working hours, and consultation details. We ensure transparency in our booking process to provide you with a seamless healthcare experience.</p>
+                    <p className="text-gray-600 text-center">
+                        Welcome to our doctor's detailed profile page, where you can find comprehensive information about our healthcare professional. 
+                        Here you'll discover their qualifications, specialization, working hours, and consultation details. 
+                        We ensure transparency in our booking process to provide you with a seamless healthcare experience.
+                    </p>
                 </div>
 
                 {/* Doctor Information Card */}
